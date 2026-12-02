@@ -15,6 +15,16 @@ helmCharts:
   namespace: mail
 
 patches:
+# TEMPORARY: measure NFS-backed startup without probe-triggered restarts.
+# Keep readiness checks; restore startup/liveness probes after measuring startup.
+- target:
+    kind: Deployment
+    name: dms-instance-docker-mailserver
+  patch: |-
+    - op: remove
+      path: /spec/template/spec/containers/0/startupProbe
+    - op: remove
+      path: /spec/template/spec/containers/0/livenessProbe
 - target:
     kind: (ConfigMap|ServiceAccount|Deployment|Service|PersistentVolumeClaim)
   patch: |-
