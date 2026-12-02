@@ -97,7 +97,7 @@ deployment:
     ENABLE_IMAP: 1
     ENABLE_CLAMAV: 0
     ENABLE_RSPAMD: 1
-    ENABLE_RSPAMD_REDIS: 1
+    ENABLE_RSPAMD_VALKEY: 1
     RSPAMD_LEARN: 0
     RSPAMD_CHECK_AUTHENTICATED: 0
     RSPAMD_GREYLISTING: 0
@@ -232,9 +232,8 @@ deployment:
     RELAY_USER: 
     RELAY_PASSWORD: 
 
-  securityContext:
-    runAsUser: 5000
-    runAsGroup: 5000
+  # docker-mailserver must start as root to manage its service users.
+  securityContext: {}
 
   containerSecurityContext:
     readOnlyRootFilesystem: false # incompatible with the way docker-mailserver works
