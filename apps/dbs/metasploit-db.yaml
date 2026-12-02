@@ -6,6 +6,16 @@ metadata:
 spec:
   instances: 2
 
+  # Preserve the current security context and skip repeated NFS ownership walks.
+  podSecurityContext:
+    fsGroup: 26
+    fsGroupChangePolicy: OnRootMismatch
+    runAsGroup: 26
+    runAsUser: 26
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+
   storage:
     size: 1Gi
   managed:
