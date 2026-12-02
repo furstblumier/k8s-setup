@@ -15,16 +15,15 @@ helmCharts:
   namespace: mail
 
 patches:
-# TEMPORARY: measure NFS-backed startup without probe-triggered restarts.
-# Keep readiness checks; restore startup/liveness probes after measuring startup.
+# Measured restart-to-ready: 7m30s due to recursive mailbox chown over NFS.
+# Allow 15 minutes (90 checks at 10s); startup gates the chart's liveness probe.
 - target:
     kind: Deployment
     name: dms-instance-docker-mailserver
   patch: |-
-    - op: remove
-      path: /spec/template/spec/containers/0/startupProbe
-    - op: remove
-      path: /spec/template/spec/containers/0/livenessProbe
+    - op: replace
+      path: /spec/template/spec/containers/0/startupProbe/failureThreshold
+      value: 90
 - target:
     kind: (ConfigMap|ServiceAccount|Deployment|Service|PersistentVolumeClaim)
   patch: |-
