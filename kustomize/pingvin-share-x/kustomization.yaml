@@ -51,13 +51,13 @@ patches:
             - name: data-storage
               persistentVolumeClaim:
                 claimName: pingvin-share-x-pvc-nvmeof
+# Keep the chart's mounts, but suppress its obsolete implicit PVC.
 - patch: |-
+    $patch: delete
     apiVersion: v1
     kind: PersistentVolumeClaim
     metadata:
       name: pingvin-share-x-pvc
-      annotations:
-        argocd.argoproj.io/sync-options: Prune=false,Delete=false
 - target:
     kind: (ServiceAccount|Secret|Service|PersistentVolumeClaim|Deployment|HTTPRoute|Pod)
   patch: |-

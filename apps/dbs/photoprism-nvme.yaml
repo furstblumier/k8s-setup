@@ -29,10 +29,6 @@ spec:
   storage:
     size: 5Gi
     storageClassName: freenas-nvmeof-csi
-  bootstrapFrom:
-    backupRef:
-      name: photoprism-nvme-migration
-    backupContentType: Logical
   service:
     type: ClusterIP
   myCnf: |

@@ -42,11 +42,11 @@ copied SQLite database passed `integrity_check`, using WAL-aware reads where
 committed WAL files remained. Helpers were removed before startup on the new
 claim. Apps use one replica and `Recreate`, not overlapping rolling updates.
 
-The app-template releases explicitly declare both claims in `config-pvcs.yaml`.
-Their `persistence.config.existingClaim` selects the active NVMe claim. Pingvin's
+The app-template releases explicitly declare only the active NVMe claim in
+`config-pvcs.yaml`; `persistence.config.existingClaim` selects it. Pingvin's
 chart cannot select an existing claim: its Kustomize Deployment patch selects
-the NVMe claim and `Recreate`, while the chart continues to declare the protected
-old NFS claim. When changing a live Deployment from RollingUpdate to Recreate,
+the explicit NVMe claim and `Recreate`. A Kustomize `$patch: delete` suppresses
+the obsolete implicit chart PVC while preserving the chart-generated mounts. When changing a live Deployment from RollingUpdate to Recreate,
 clear the old `spec.strategy.rollingUpdate` object once; server-side apply can
 otherwise retain that defaulted object and reject the new strategy.
 
@@ -70,21 +70,22 @@ operator allocate a new claim and stream from the primary. A join Job racing
 PVC deletion may need another plugin cleanup after the old PVC is fully gone.
 Never destroy the current primary or both replicas together.
 
-Old NFS PVs were retained as released volumes, not active claims. They are not
-independent backups or automatically reusable primaries. The old standby
-volume may contain an interrupted rebuild; prefer a consistent PostgreSQL
-backup or the fully shut-down former-primary volume for expert-led recovery.
+Old NFS PVs were initially retained as released volumes, not active claims.
+After acceptance testing, the owner requested their deletion along with the
+other migration-time backups. No original PostgreSQL volumes remain.
 
 ## PhotoPrism MariaDB
 
-The MariaDB migration uses an operator-managed single-transaction logical
-backup while the PhotoPrism frontend is stopped. Its data is stored in the
-`photoprism-nvme-migration` NVMe PVC; the Backup resource is declared in
-`apps/dbs/photoprism-nvme-backup.yaml`.
+The MariaDB migration used an operator-managed single-transaction logical
+backup while the PhotoPrism frontend was stopped. After successful restore
+and acceptance testing, the one-off `photoprism-nvme-migration` backup PVC and
+Backup resource were removed at the owner's request.
 
-The separate `photoprism-db-nvmeof` MariaDB resource in
-`apps/dbs/photoprism-nvme.yaml` restores from that Backup and reuses the existing
+The active `photoprism-db-nvmeof` MariaDB resource in
+`apps/dbs/photoprism-nvme.yaml` restored from that backup and reuses the existing
 root/application Secret references without putting credentials in Git. Its
+migration-only `bootstrapFrom` reference has been removed; disaster recovery
+requires restoring a current consistent backup, not the deleted migration copy. Its
 5 GiB data PVC is `storage-photoprism-db-nvmeof-0`. A generous startup probe
 allows initial system-table creation to finish; the operator's short default
 interrupted the first empty initialization. Only that never-restored new target
@@ -96,34 +97,30 @@ application credentials were tested, including the new service DNS name.
 PhotoPrism uses `photoprism-db-nvmeof.photoprism:3306`; its original storage and
 photo-originals mounts remain on NFS.
 
-The original `photoprism-db` resource is retained with `suspend: true`, and its
-StatefulSet is scaled to zero after cutover. It is an intentionally offline
-rollback resource, explicitly excluded from Argo's active-resource health with
-`argocd.argoproj.io/ignore-healthcheck`. It must not be resumed while restoring
-or switching back without first stopping the frontend. The completed one-off
-Backup archive is also excluded from active-resource health because its source
-is intentionally offline; its immutable MariaDB reference is unchanged. The
-restored active DB has already recorded `BackupRestored=True`. The active
-database uses explicit `suspend: false`: omitting a previously true field can
-leave it true with server-side apply.
+The old `photoprism-db` MariaDB resource, its stopped StatefulSet, original
+NFS data volume and one-off backup/restore jobs were removed after acceptance.
+Shared root/application credential Secrets were checked and preserved. The
+active database uses explicit `suspend: false`: omitting a previously true
+field can leave it true with server-side apply.
 
-## Retention and rollback
+## Retention and recovery
 
-The SQLite originals remain offline in their namespaces, declared in GitOps,
-with Argo `Prune=false,Delete=false`. Both source and destination PVs were
-additionally patched to `persistentVolumeReclaimPolicy: Retain` during the
-migration. New PVs otherwise inherit the StorageClass reclaim policy.
+Acceptance testing completed and the owner explicitly requested deletion of
+all migration-time rollback copies: nine SQLite NFS claims, the old MariaDB
+NFS volume, two released PostgreSQL NFS PVs, and the one-off MariaDB backup
+volume. They were removed from GitOps first, then reclaimed through CSI so
+the NAS datasets/zvol and associated target assets were also deleted.
 
-Do not remove these new rollback volumes without acceptance testing and an
-explicit cleanup decision. They are stale after cutover, not ongoing backups.
-To roll back an app, first commit zero replicas and wait for complete shutdown.
-Restore current consistent data, or explicitly accept losing post-cutover
-changes, before selecting the old claim and restoring one replica. Never run
-two SQLite writers against the same filesystem.
+The active SQLite PVCs retain Argo `Prune=false,Delete=false` protection. Active
+PVs keep the `Retain` reclaim policy applied during migration; newly provisioned
+PVs otherwise inherit their StorageClass policy. No active volume or shared
+media/files dataset was removed. Jellyfin remains on iSCSI; Navidrome's earlier
+pilot rollback copy was already deleted separately.
 
-Jellyfin remains on iSCSI. Navidrome's earlier NVMe pilot was accepted and its
-original NFS rollback volume was deleted at the owner's request. Do not confuse
-that cleanup with permission to delete this batch's original volumes.
+There are no migration-time rollback copies left. For recovery, first commit
+zero replicas and wait for complete shutdown, then restore a current consistent
+independent backup before restarting. Never run two SQLite writers against the
+same filesystem.
 
 Maintain independent, consistent application/database backups. GitOps recreates
 resources and empty storage; it does not recreate application data. Two database

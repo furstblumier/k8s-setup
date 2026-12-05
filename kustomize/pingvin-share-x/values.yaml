@@ -27,9 +27,11 @@ config:
 env:
   TRUST_PROXY: "true"
 
+# Keep chart-generated mounts. Kustomize deletes the implicit chart PVC and
+# patches those mounts to the separately declared NVMe/TCP claim.
 persistence:
   enabled: true
-  storageClass: freenas-nfs-csi
+  storageClass: freenas-nvmeof-csi
   accessMode: ReadWriteOnce
   size: 100Gi
 

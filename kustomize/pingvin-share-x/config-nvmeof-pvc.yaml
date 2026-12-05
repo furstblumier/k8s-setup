@@ -1,4 +1,4 @@
-# The chart continues to declare the protected original NFS PVC for rollback.
+# Active claim; Kustomize suppresses the chart's obsolete implicit PVC.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

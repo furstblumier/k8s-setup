@@ -10,17 +10,3 @@ spec:
   resources:
     requests:
       storage: 5Gi
----
-# Offline original; keep for rollback until the migration is accepted.
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: lidarr-instance-config
-  annotations:
-    argocd.argoproj.io/sync-options: Prune=false,Delete=false
-spec:
-  accessModes: [ReadWriteOnce]
-  storageClassName: freenas-nfs-csi
-  resources:
-    requests:
-      storage: 1Gi
