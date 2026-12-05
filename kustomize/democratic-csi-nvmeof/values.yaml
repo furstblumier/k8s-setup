@@ -1,0 +1,44 @@
+csiDriver:
+  name: org.democratic-csi.nvmeof
+
+storageClasses:
+  - name: freenas-nvmeof-csi
+    defaultClass: false
+    reclaimPolicy: Delete
+    volumeBindingMode: Immediate
+    allowVolumeExpansion: true
+    parameters:
+      fsType: ext4
+    mountOptions: []
+    secrets:
+      provisioner-secret:
+      controller-publish-secret:
+      node-stage-secret:
+      node-publish-secret:
+      controller-expand-secret:
+
+volumeSnapshotClasses:
+  - name: freenas-nvmeof-csi
+    parameters:
+      secrets:
+        snapshotter-secret:
+
+driver:
+  # Match the existing NFS/iSCSI REST-compatible image for TrueNAS 25.10.
+  # Do not replace with a floating next tag: newer builds require TrueNAS 26/27.
+  image:
+    tag: next@sha256:0f308ae601474cb9633f90dc96f59dbd23440b0ed0e77d70e224465246a12dfa
+  config:
+    driver: freenas-api-nvmeof
+  existingConfigSecret: democratic-csi-nvmeof-secret
+
+controller:
+  driver:
+    image:
+      tag: next@sha256:0f308ae601474cb9633f90dc96f59dbd23440b0ed0e77d70e224465246a12dfa
+
+node:
+  hostPID: true
+  driver:
+    image:
+      tag: next@sha256:0f308ae601474cb9633f90dc96f59dbd23440b0ed0e77d70e224465246a12dfa

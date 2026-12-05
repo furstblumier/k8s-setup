@@ -1,0 +1,59 @@
+# Opt-in only: not included in kustomization.yaml. Delete after testing.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nvmeof-smoke-test
+  namespace: democratic-csi
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: freenas-nvmeof-csi
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nvmeof-smoke-test
+  namespace: democratic-csi
+spec:
+  restartPolicy: Never
+  nodeSelector:
+    kubernetes.io/hostname: eva-00
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: test
+      image: python:3.13-slim
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
+      command: [python, -u, -c]
+      args:
+        - |
+          import os, sqlite3, time
+          connection = sqlite3.connect('/data/smoke.db')
+          connection.execute('CREATE TABLE IF NOT EXISTS smoke (value TEXT)')
+          if not connection.execute('SELECT COUNT(*) FROM smoke').fetchone()[0]:
+              connection.execute('INSERT INTO smoke VALUES (?)', ('nvmeof-persistent',))
+              connection.commit()
+          assert connection.execute('SELECT value FROM smoke').fetchone()[0] == 'nvmeof-persistent'
+          assert connection.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
+          connection.close()
+          print('NVMe/TCP SQLite write/read/integrity: PASS')
+          print('Filesystem bytes:', os.statvfs('/data').f_blocks * os.statvfs('/data').f_frsize)
+          time.sleep(3600)
+      volumeMounts:
+        - name: data
+          mountPath: /data
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: nvmeof-smoke-test

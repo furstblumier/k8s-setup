@@ -1,0 +1,54 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: democratic-csi-nvmeof-secret
+  namespace: democratic-csi
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: doppler-auth-api
+  target:
+    name: democratic-csi-nvmeof-secret
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      data:
+        driver-config-file.yaml: |
+          driver: freenas-api-nvmeof
+          instance_id:
+          httpConnection:
+            protocol: https
+            host: nas.furst.blue
+            port: 443
+            apiKey: {{ .apitoken }}
+            allowInsecure: true
+            apiVersion: 2
+          zfs:
+            datasetParentName: pool1/k8s/nvmeof/vols
+            # Siblings, never nested: detached clones/snapshots must be separate.
+            detachedSnapshotsDatasetParentName: pool1/k8s/nvmeof/snaps
+            zvolCompression:
+            zvolDedup:
+            zvolEnableReservation: false
+            zvolBlocksize:
+          nvmeof:
+            transports:
+              - tcp://192.168.208.110:4420
+            namePrefix: csi-
+            nameSuffix: "-magi-nvmeof"
+            # TrueNAS API port ID, not its TCP port or UI index.
+            # Created by bootstrap-nas.py; verify if rebuilding the NAS.
+            ports:
+              - 1
+            subsystemTemplate:
+              # This driver does not manage host_subsys ACLs. Trusted LAN only.
+              allow_any_host: true
+            namespaceTemplate: {}
+  data:
+    - secretKey: apitoken
+      remoteRef:
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        nullBytePolicy: Ignore
+        key: TRUENAS_API
