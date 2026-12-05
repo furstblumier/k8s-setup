@@ -1,4 +1,4 @@
-replicaCount: 0 # Offline storage migration; controlled through GitOps.
+replicaCount: 1
 
 config:
   enabled: true

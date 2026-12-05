@@ -50,7 +50,7 @@ patches:
           volumes:
             - name: data-storage
               persistentVolumeClaim:
-                claimName: pingvin-share-x-pvc
+                claimName: pingvin-share-x-pvc-nvmeof
 - patch: |-
     apiVersion: v1
     kind: PersistentVolumeClaim

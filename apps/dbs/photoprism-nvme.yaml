@@ -17,6 +17,14 @@ spec:
   port: 3306
   image: docker-registry1.mariadb.com/library/mariadb:11
   imagePullPolicy: IfNotPresent
+  # Initial system-table creation can exceed the operator's 40-second default.
+  startupProbe:
+    exec:
+      command: [bash, -c, 'mariadb -u root -p"${MARIADB_ROOT_PASSWORD}" -e "SELECT 1;"']
+    initialDelaySeconds: 20
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 60
   storage:
     size: 5Gi
     storageClassName: freenas-nvmeof-csi
