@@ -17,6 +17,8 @@ spec:
       type: RuntimeDefault
 
   storage:
+    # New/rebuilt instances use block storage; replace standbys one at a time.
+    storageClass: freenas-nvmeof-csi
     size: 1Gi
   managed:
     services:
