@@ -1,6 +1,6 @@
 controllers:
   main:
-    replicas: 0 # Offline storage migration; controlled through GitOps.
+    replicas: 1
     strategy: Recreate
     pod: {}
       # securityContext:
@@ -118,7 +118,7 @@ route:
 persistence:
   config:
     type: persistentVolumeClaim
-    existingClaim: syncthing-instance-config
+    existingClaim: syncthing-instance-config-nvmeof
     globalMounts:
       - path: /config
 
