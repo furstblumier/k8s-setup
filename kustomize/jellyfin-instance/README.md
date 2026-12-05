@@ -11,14 +11,16 @@ against the same database. Do not scale above one replica or mount this ext4
 volume read-write on multiple nodes. `ReadWriteOnce` permits multiple pods on
 the same node; it is not itself a single-process database lock.
 
-## Migration and rollback
+## Migration and recovery
 
-The original NFS claim `jellyfin-instance-config` remains declared in
-`config-nfs-rollback-pvc.yaml`, but is not mounted by Jellyfin after cutover.
-It is an **offline migration-time copy**, not a continuously updated backup.
-Both claims have Argo `Prune=false,Delete=false` protection. During migration,
-both bound PVs were additionally patched to `persistentVolumeReclaimPolicy:
-Retain`; newly provisioned PVs otherwise inherit the storage class policy.
+The NFS-to-iSCSI migration completed with file checksum verification and SQLite
+integrity checks. The original NFS rollback claim `jellyfin-instance-config`
+and its backing dataset were subsequently removed at the owner's request.
+There is no longer a migration-time rollback copy.
+
+The active iSCSI claim has Argo `Prune=false,Delete=false` protection. Its bound
+PV was additionally patched to `persistentVolumeReclaimPolicy: Retain` during
+migration; newly provisioned PVs otherwise inherit the storage class policy.
 
 The migration is performed with Jellyfin stopped in GitOps (`controllers.main.
 replicas: 0`), not just an imperative scale-down: the ApplicationSet can remove
@@ -29,13 +31,9 @@ xattrs preserved, verify checksums, and run SQLite integrity checks before
 switching `persistence.config.existingClaim` and restoring one replica.
 Delete the temporary pod before starting Jellyfin.
 
-For rollback, first commit zero replicas and wait for Jellyfin to stop. If
-Jellyfin has written to iSCSI since migration, the old NFS copy is stale:
-restore a current consistent backup or explicitly accept losing newer state.
-Change `persistence.config.existingClaim` back to `jellyfin-instance-config`,
-then restore one replica through GitOps. Never copy a live SQLite database or
-run both configurations simultaneously. Keep the old claim until rollback is
-no longer needed; deleting it or its dataset requires a separate review.
+For recovery, first commit zero replicas and wait for Jellyfin to stop, then
+restore a consistent backup. Never copy a live SQLite database or run two
+instances against the config volume simultaneously.
 
 For disaster recovery, the manifests provision an empty filesystem, **not the
 application data**. Restore a consistent `/config` backup while Jellyfin is
