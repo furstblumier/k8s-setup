@@ -4,6 +4,7 @@ metadata:
   name: photoprism-db-nvmeof
   namespace: photoprism
 spec:
+  suspend: false
   rootPasswordSecretKeyRef:
     name: mariadb-root
     key: password
