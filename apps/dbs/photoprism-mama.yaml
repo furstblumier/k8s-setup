@@ -3,8 +3,13 @@ kind: MariaDB
 metadata:
   name: photoprism-db
   namespace: photoprism
+  annotations:
+    # Deliberately offline rollback database, not an active service.
+    argocd.argoproj.io/ignore-healthcheck: "true"
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 
 spec:
+  suspend: true
   rootPasswordSecretKeyRef:
     name: mariadb-root
     key: password

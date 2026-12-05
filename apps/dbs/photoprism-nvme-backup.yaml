@@ -5,6 +5,10 @@ kind: Backup
 metadata:
   name: photoprism-nvme-migration
   namespace: photoprism
+  annotations:
+    # Completed migration archive; its source DB is intentionally offline.
+    argocd.argoproj.io/ignore-healthcheck: "true"
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   mariaDbRef:
     name: photoprism-db

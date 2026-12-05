@@ -6,7 +6,7 @@ metadata:
 spec:
   instances: 2
 
-  # Preserve the current security context and skip repeated NFS ownership walks.
+  # Preserve the current security context and avoid repeated ownership walks.
   podSecurityContext:
     fsGroup: 26
     fsGroupChangePolicy: OnRootMismatch

@@ -1,6 +1,6 @@
 controllers:
   main:
-    replicas: 0 # Quiesce writes while the MariaDB logical backup is taken.
+    replicas: 1
     strategy: Recreate
     pod: {}
       # securityContext:
@@ -36,7 +36,7 @@ controllers:
           # PHOTOPRISM_SITE_DESCRIPTION: "una descripcion"
           PHOTOPRISM_SITE_AUTHOR: "Marion Dornhöfer"
           PHOTOPRISM_DATABASE_DRIVER: "mysql"
-          PHOTOPRISM_DATABASE_SERVER: "photoprism-db.photoprism:3306"
+          PHOTOPRISM_DATABASE_SERVER: "photoprism-db-nvmeof.photoprism:3306"
           PHOTOPRISM_DATABASE_NAME: "photoprism"
           PHOTOPRISM_DATABASE_USER: "photoprism"
           # # You may optionally set user, group and/or file permissions using environment variables:
