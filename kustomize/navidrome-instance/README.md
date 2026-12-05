@@ -12,16 +12,16 @@ network, and music playback still depends on NFS.
 
 ## GitOps and data protection
 
-`config-pvcs.yaml` declares both the active NVMe claim and original NFS claim.
-`persistence.config.existingClaim` selects the active one. Use exactly one
+`config-pvcs.yaml` declares the active NVMe claim.
+`persistence.config.existingClaim` selects it. Use exactly one
 replica and `Recreate`: ReadWriteOnce does not prevent two writers on one node.
 The democratic-csi node driver must retain its
 `FILESYSTEM_TYPE_DETECTION_STRATEGY=blkid` setting to avoid Talos/udev signature
 misdetection on remount.
 
-Both PVCs have Argo `Prune=false,Delete=false` protection. Both currently bound
-PVs were additionally patched to `persistentVolumeReclaimPolicy: Retain` during
-the migration. Newly provisioned PVs inherit their StorageClass policy instead.
+The active PVC has Argo `Prune=false,Delete=false` protection. Its bound PV was
+additionally patched to `persistentVolumeReclaimPolicy: Retain` during migration.
+Newly provisioned PVs inherit their StorageClass policy instead.
 The manifests reproduce storage allocation, not application contents: restore
 a consistent backup into a new empty volume before starting Navidrome.
 
@@ -38,14 +38,9 @@ verify file checksums and SQLite integrity before cutover. Remove the helper
 pod before selecting the NVMe claim and committing one replica again. A plain
 imperative scale-down is insufficient because Argo can self-heal it.
 
-The original `navidrome-instance-config` NFS claim is preserved and unmounted
-after cutover. It is an offline migration-time copy, **not an ongoing backup**.
-For rollback, first commit zero replicas and wait for complete shutdown.
-Restore current data from a consistent backup or copy it back while stopped;
-using the untouched original copy discards all post-migration changes. Set
-`persistence.config.existingClaim: navidrome-instance-config`, then restore one
-replica through GitOps. Never run both configurations concurrently.
-
-Keep the original claim until the pilot is accepted. Its PVC and backing NAS
-dataset must not be deleted without an explicit decision. Independent backups
-of the active config volume are still needed.
+After successful login/playback testing, the owner requested deletion of the
+original `navidrome-instance-config` NFS claim and its backing dataset. There
+is no longer a migration-time rollback copy. For recovery, first commit zero
+replicas and wait for complete shutdown, then restore a consistent independent
+backup before starting Navidrome. Never run two writers against the config
+volume. Independent backups of the active config volume are still needed.
