@@ -1,5 +1,8 @@
 controllers:
   main:
+    # Hold stopped through Argo while the offline storage migration runs.
+    replicas: 0
+    strategy: Recreate
     pod: {}
       # securityContext:
       #   runAsUser: 2000
@@ -105,10 +108,7 @@ route:
 persistence:
   config:
     type: persistentVolumeClaim
-    suffix: config
-    storageClass: freenas-nfs-csi
-    accessMode: ReadWriteOnce
-    size: 2Gi
+    existingClaim: navidrome-instance-config
     globalMounts:
       - path: /config
 

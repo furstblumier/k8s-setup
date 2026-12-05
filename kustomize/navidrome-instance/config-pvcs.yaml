@@ -1,0 +1,27 @@
+# Active NVMe/TCP claim. Dynamically provisioned by democratic-csi.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: navidrome-instance-config-nvmeof
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: freenas-nvmeof-csi
+  resources:
+    requests:
+      storage: 2Gi
+---
+# Original NFS claim, preserved offline after cutover for rollback.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: navidrome-instance-config
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: freenas-nfs-csi
+  resources:
+    requests:
+      storage: 2Gi
