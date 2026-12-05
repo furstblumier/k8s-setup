@@ -1,0 +1,23 @@
+# One-off consistent backup taken with the PhotoPrism frontend stopped.
+# Retain its generated PVC until the storage migration has been accepted.
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: Backup
+metadata:
+  name: photoprism-nvme-migration
+  namespace: photoprism
+spec:
+  mariaDbRef:
+    name: photoprism-db
+  databases:
+    - photoprism
+  compression: gzip
+  args:
+    - --single-transaction
+  backoffLimit: 2
+  storage:
+    persistentVolumeClaim:
+      storageClassName: freenas-nvmeof-csi
+      accessModes: [ReadWriteOnce]
+      resources:
+        requests:
+          storage: 2Gi
