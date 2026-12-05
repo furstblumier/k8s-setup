@@ -54,6 +54,10 @@ node:
     image:
       tag: next@sha256:0f308ae601474cb9633f90dc96f59dbd23440b0ed0e77d70e224465246a12dfa
     extraEnv:
+      # Probe disk signatures directly: Talos udev metadata can omit fstype,
+      # which would otherwise let the driver reformat an existing volume.
+      - name: FILESYSTEM_TYPE_DETECTION_STRATEGY
+        value: blkid
       - name: ISCSIADM_HOST_STRATEGY
         value: nsenter
       - name: ISCSIADM_HOST_PATH

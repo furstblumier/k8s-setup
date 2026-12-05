@@ -40,5 +40,10 @@ controller:
 node:
   hostPID: true
   driver:
+    # Talos udev metadata may omit fstype. Probe disk signatures directly so
+    # an existing filesystem is never mistaken for a blank disk on remount.
+    extraEnv:
+      - name: FILESYSTEM_TYPE_DETECTION_STRATEGY
+        value: blkid
     image:
       tag: next@sha256:0f308ae601474cb9633f90dc96f59dbd23440b0ed0e77d70e224465246a12dfa
