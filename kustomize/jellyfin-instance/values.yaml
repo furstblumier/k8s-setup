@@ -1,7 +1,6 @@
 controllers:
   main:
-    # Maintenance: remain stopped until the offline migration is verified.
-    replicas: 0
+    replicas: 1
     # The config filesystem is on a single-writer iSCSI volume.
     strategy: Recreate
     pod:
@@ -107,7 +106,7 @@ route:
 persistence:
   config:
     type: persistentVolumeClaim
-    existingClaim: jellyfin-instance-config
+    existingClaim: jellyfin-instance-config-iscsi
     globalMounts:
       - path: /config
 
