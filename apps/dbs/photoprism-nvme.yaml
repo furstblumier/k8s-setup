@@ -4,7 +4,6 @@ metadata:
   name: photoprism-db-nvmeof
   namespace: photoprism
 spec:
-  suspend: true # Reset only the incomplete new initialization before restoring.
   rootPasswordSecretKeyRef:
     name: mariadb-root
     key: password
