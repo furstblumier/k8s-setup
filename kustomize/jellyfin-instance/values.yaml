@@ -1,5 +1,9 @@
 controllers:
   main:
+    # Maintenance: remain stopped until the offline migration is verified.
+    replicas: 0
+    # The config filesystem is on a single-writer iSCSI volume.
+    strategy: Recreate
     pod:
       nodeSelector:
         role: media
@@ -103,10 +107,7 @@ route:
 persistence:
   config:
     type: persistentVolumeClaim
-    suffix: config
-    storageClass: freenas-nfs-csi
-    accessMode: ReadWriteOnce
-    size: 250Gi
+    existingClaim: jellyfin-instance-config
     globalMounts:
       - path: /config
 

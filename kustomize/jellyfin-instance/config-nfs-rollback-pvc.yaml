@@ -1,0 +1,15 @@
+# Preserved offline copy from the NFS-to-iSCSI migration. Never mount alongside
+# the active config volume at /config; see README.md for rollback instructions.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: jellyfin-instance-config
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: freenas-nfs-csi
+  resources:
+    requests:
+      storage: 250Gi

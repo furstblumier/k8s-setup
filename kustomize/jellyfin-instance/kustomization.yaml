@@ -3,6 +3,10 @@ kind: Kustomization
 
 namespace: jellyfin
 
+resources:
+  - config-iscsi-pvc.yaml
+  - config-nfs-rollback-pvc.yaml
+
 helmCharts:
 - name: app-template
   releaseName: jellyfin-instance
