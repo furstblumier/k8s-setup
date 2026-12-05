@@ -1,7 +1,6 @@
 controllers:
   main:
-    # Hold stopped through Argo while the offline storage migration runs.
-    replicas: 0
+    replicas: 1
     strategy: Recreate
     pod: {}
       # securityContext:
@@ -108,7 +107,7 @@ route:
 persistence:
   config:
     type: persistentVolumeClaim
-    existingClaim: navidrome-instance-config
+    existingClaim: navidrome-instance-config-nvmeof
     globalMounts:
       - path: /config
 
