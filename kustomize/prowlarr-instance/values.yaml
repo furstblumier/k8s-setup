@@ -1,6 +1,6 @@
 controllers:
   main:
-    replicas: 0 # Offline storage migration; controlled through GitOps.
+    replicas: 1
     strategy: Recreate
     pod: {}
       # securityContext:
@@ -98,6 +98,6 @@ route:
 persistence:
   config:
     type: persistentVolumeClaim
-    existingClaim: prowlarr-instance-config
+    existingClaim: prowlarr-instance-config-nvmeof
     globalMounts:
       - path: /config

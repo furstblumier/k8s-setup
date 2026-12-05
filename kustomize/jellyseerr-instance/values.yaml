@@ -1,6 +1,6 @@
 controllers:
   main:
-    replicas: 0 # Offline storage migration; controlled through GitOps.
+    replicas: 1
     strategy: Recreate
     pod: {}
       # securityContext:
@@ -105,6 +105,6 @@ route:
 persistence:
   config:
     type: persistentVolumeClaim
-    existingClaim: jellyseerr-instance-config
+    existingClaim: jellyseerr-instance-config-nvmeof
     globalMounts:
       - path: /app/config
