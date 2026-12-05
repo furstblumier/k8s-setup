@@ -1,0 +1,13 @@
+# The chart continues to declare the protected original NFS PVC for rollback.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pingvin-share-x-pvc-nvmeof
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: freenas-nvmeof-csi
+  resources:
+    requests:
+      storage: 100Gi

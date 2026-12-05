@@ -3,6 +3,9 @@ kind: Kustomization
 
 namespace: syncthing
 
+resources:
+  - config-pvcs.yaml
+
 helmCharts:
 - name: app-template
   releaseName: syncthing-instance

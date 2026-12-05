@@ -1,5 +1,7 @@
 controllers:
   main:
+    replicas: 0 # Offline storage migration; controlled through GitOps.
+    strategy: Recreate
     pod: {}
       # securityContext:
       #   runAsUser: 2000
@@ -107,9 +109,6 @@ route:
 persistence:
   config:
     type: persistentVolumeClaim
-    suffix: config
-    storageClass: freenas-nfs-csi
-    accessMode: ReadWriteOnce
-    size: 5Gi
+    existingClaim: homeassistant-instance-config
     globalMounts:
       - path: /config

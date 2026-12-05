@@ -3,6 +3,9 @@ kind: Kustomization
 
 namespace: pingvin
 
+resources:
+  - config-nvmeof-pvc.yaml
+
 helmCharts:
 - name: pingvin-share-x
   releaseName: pingvin-share-x
@@ -32,6 +35,29 @@ configMapGenerator:
     - logo-assets/icon-512x512.png
 
 patches:
+# Keep a single writer; the chart does not expose a strategy or existingClaim.
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: pingvin-share-x
+    spec:
+      strategy:
+        type: Recreate
+        rollingUpdate: null
+      template:
+        spec:
+          volumes:
+            - name: data-storage
+              persistentVolumeClaim:
+                claimName: pingvin-share-x-pvc
+- patch: |-
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: pingvin-share-x-pvc
+      annotations:
+        argocd.argoproj.io/sync-options: Prune=false,Delete=false
 - target:
     kind: (ServiceAccount|Secret|Service|PersistentVolumeClaim|Deployment|HTTPRoute|Pod)
   patch: |-

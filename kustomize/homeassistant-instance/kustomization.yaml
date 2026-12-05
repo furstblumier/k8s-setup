@@ -3,6 +3,9 @@ kind: Kustomization
 
 namespace: home-assistant
 
+resources:
+  - config-pvcs.yaml
+
 helmCharts:
 - name: app-template
   releaseName: homeassistant-instance

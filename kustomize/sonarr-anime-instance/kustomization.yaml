@@ -3,6 +3,9 @@ kind: Kustomization
 
 namespace: sonarr
 
+resources:
+  - config-pvcs.yaml
+
 helmCharts:
 - name: app-template
   releaseName: sonarr-anime-instance

@@ -3,6 +3,9 @@ kind: Kustomization
 
 namespace: prowlarr
 
+resources:
+  - config-pvcs.yaml
+
 helmCharts:
 - name: app-template
   releaseName: prowlarr-instance

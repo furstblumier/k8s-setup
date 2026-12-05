@@ -1,5 +1,7 @@
 controllers:
   main:
+    replicas: 0 # Quiesce writes while the MariaDB logical backup is taken.
+    strategy: Recreate
     pod: {}
       # securityContext:
       #   runAsUser: 2000
