@@ -57,8 +57,15 @@ itself is not encrypted. Do not expose TCP 4420 to untrusted clients.
 The CSI node image includes nvme-cli; the node DaemonSet has host networking,
 privileged device access and host PID visibility. Talos nodes must provide
 NVMe/TCP kernel support (`nvme_tcp`); do not copy iSCSI-specific iscsiadm path
-and `/var/iscsi` settings into this release. Test each node before scheduling
-important workloads there.
+and `/var/iscsi` settings into this release.
+
+**Required safety setting:** `FILESYSTEM_TYPE_DETECTION_STRATEGY=blkid` on the
+node driver probes on-disk signatures instead of trusting udev's `lsblk`
+metadata. During disposable-volume testing, the default `lsblk` strategy
+reported an existing filesystem as blank on `melchior-1` and reformatted it.
+The setting is applied to both this release and the existing iSCSI release;
+never remove it without revalidating persistence. No application data was
+involved in that test.
 
 ## Disposable smoke test
 
@@ -71,16 +78,32 @@ kubectl --context admin@magi-system --request-timeout=20s -n democratic-csi wait
 kubectl --context admin@magi-system --request-timeout=20s -n democratic-csi logs nvmeof-smoke-test
 ```
 
-To test persistence, delete only the test pod, then reapply the file: it must
-read the existing SQLite row. For cross-node testing, change only its hostname
-selector after the old pod is fully deleted. Never run two writers. To test
-expansion, patch the disposable PVC request to 2 GiB and check capacity and
-filesystem size. Cleanup deletes the disposable zvol as well:
+To test persistence, delete only the test pod, set its container environment
+`SMOKE_EXPECT_EXISTING=1`, and reapply **only the Pod document**: it must read
+the existing SQLite row, not silently create a replacement database. A unique
+marker file written and fsynced before deletion can additionally confirm exact
+data persistence. For cross-node testing, change its hostname selector after
+the old pod is fully deleted. Never run two writers. To test expansion, patch
+the disposable PVC request to 2 GiB and check capacity and filesystem size.
+Do not reapply the original 1 GiB PVC after expansion; shrinking is unsupported.
+Cleanup deletes the disposable zvol as well:
 
 ```sh
 kubectl --context admin@magi-system --request-timeout=20s -n democratic-csi delete pod nvmeof-smoke-test --timeout=90s
 kubectl --context admin@magi-system --request-timeout=20s -n democratic-csi delete pvc nvmeof-smoke-test --timeout=90s
 ```
 
-The VolumeSnapshotClass follows the existing releases; detached snapshot and
-clone flows require separate validation before production use.
+## Validation results (2026-12-05)
+
+With `blkid` detection enabled:
+
+- Dynamic zvol/subsystem/namespace provisioning and ext4 mounting passed.
+- A persistent marker and SQLite database survived sequential remounts across
+  `eva-00`, `eva-mark-06`, `melchior-1`, `balthasar-2`, and `casper-3`, including
+  a return to the original node; SQLite integrity checks passed throughout.
+- Online expansion to 3 GiB preserved the marker and grew the filesystem.
+- A CSI VolumeSnapshot became ready, restored to a new PVC, and preserved the
+  marker and SQLite integrity on the restored filesystem.
+- Disposable PVCs, snapshot, zvols and target assets were removed after tests.
+
+Detached snapshot/clone modes and raw block volumes are not validated.

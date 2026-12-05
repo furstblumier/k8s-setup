@@ -38,7 +38,11 @@ spec:
       command: [python, -u, -c]
       args:
         - |
-          import os, sqlite3, time
+          import os, pathlib, sqlite3, time
+          # Set SMOKE_EXPECT_EXISTING=1 for remount tests: never silently
+          # recreate a database if the volume was unexpectedly reformatted.
+          if os.environ.get('SMOKE_EXPECT_EXISTING') == '1':
+              assert pathlib.Path('/data/smoke.db').exists(), 'Persistent database missing'
           connection = sqlite3.connect('/data/smoke.db')
           connection.execute('CREATE TABLE IF NOT EXISTS smoke (value TEXT)')
           if not connection.execute('SELECT COUNT(*) FROM smoke').fetchone()[0]:
