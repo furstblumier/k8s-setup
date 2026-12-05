@@ -85,8 +85,8 @@ The active `photoprism-db-nvmeof` MariaDB resource in
 `apps/dbs/photoprism-nvme.yaml` restored from that backup and reuses the existing
 root/application Secret references without putting credentials in Git. Its
 migration-only `bootstrapFrom` reference has been removed; disaster recovery
-requires restoring a current consistent backup, not the deleted migration copy. Its
-5 GiB data PVC is `storage-photoprism-db-nvmeof-0`. A generous startup probe
+requires restoring a current consistent backup, not the deleted migration copy.
+Its 5 GiB data PVC is `storage-photoprism-db-nvmeof-0`. A generous startup probe
 allows initial system-table creation to finish; the operator's short default
 interrupted the first empty initialization. Only that never-restored new target
 was reset. The original database and completed logical backup were untouched.
@@ -98,8 +98,7 @@ PhotoPrism uses `photoprism-db-nvmeof.photoprism:3306`; its original storage and
 photo-originals mounts remain on NFS.
 
 The old `photoprism-db` MariaDB resource, its stopped StatefulSet and one-off
-backup/restore jobs were removed after acceptance. Its original NFS dataset is
-one of the two NAS-busy cleanup exceptions listed below.
+backup/restore jobs and its original NFS dataset were removed after acceptance.
 Shared root/application credential Secrets were checked and preserved. The
 active database uses explicit `suspend: false`: omitting a previously true
 field can leave it true with server-side apply.
@@ -109,18 +108,16 @@ field can leave it true with server-side apply.
 Acceptance testing completed and the owner explicitly requested deletion of
 all migration-time rollback copies: nine SQLite NFS claims, the old MariaDB
 NFS volume, two released PostgreSQL NFS PVs, and the one-off MariaDB backup
-volume. They were removed from GitOps first. Eleven backing volumes were
+volume. They were removed from GitOps first. All thirteen backing volumes were
 reclaimed through CSI, including the logical-backup NVMe zvol and target assets.
-Two old NFS datasets remain busy on the NAS despite no live Kubernetes
-consumers, no reported local NAS process holders, and targeted forced deletion:
 
-- Old Radarr: `pvc-e425c2c4-cb2c-4779-ae22-7aceea1f4d49`.
-- Old MariaDB: `pvc-4f676a74-f718-4c00-ba9c-462ad57f4dda`.
-
-Their PVCs are gone; their PVs are Released with reclaim policy Delete, and
-CSI continues retrying. Do not remove PV safety finalizers to hide the failure.
-A NAS NFS restart may release kernel-held references but affects shared NFS
-clients, so obtain approval before doing that. Active applications are healthy.
+The old Radarr and MariaDB datasets initially remained busy despite no live
+Kubernetes consumers, no reported local NAS process holders, and targeted forced
+deletion. After explicit owner approval, restarting the NAS NFS service released
+the kernel-held references and CSI completed both deletions. Their PVs are gone
+and the NAS API confirmed both datasets absent. No PV safety finalizers were
+removed. A service-wide NFS restart affects shared clients and must not be used
+without approval as a shortcut for ordinary volume cleanup.
 
 The active SQLite PVCs retain Argo `Prune=false,Delete=false` protection. Active
 PVs keep the `Retain` reclaim policy applied during migration; newly provisioned
@@ -128,10 +125,9 @@ PVs otherwise inherit their StorageClass policy. No active volume or shared
 media/files dataset was removed. Jellyfin remains on iSCSI; Navidrome's earlier
 pilot rollback copy was already deleted separately.
 
-No rollback PVCs remain; only the two NAS-busy datasets above await deletion.
-They are not ongoing backups. For recovery, first commit zero replicas and
-wait for complete shutdown, then restore a current consistent
-independent backup before restarting. Never run two SQLite writers against the
+No migration-time rollback PVCs or backing datasets remain. For recovery,
+first commit zero replicas and wait for complete shutdown, then restore a
+current consistent independent backup before restarting. Never run two SQLite writers against the
 same filesystem.
 
 Maintain independent, consistent application/database backups. GitOps recreates
