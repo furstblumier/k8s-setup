@@ -1,7 +1,8 @@
 controllers:
   main:
-    replicas: 1
-    # The config filesystem is on a single-writer iSCSI volume.
+    # Keep stopped while recovering and migrating the config filesystem.
+    replicas: 0
+    # The config filesystem requires a single writer.
     strategy: Recreate
     pod:
       nodeSelector:
