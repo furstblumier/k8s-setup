@@ -5,6 +5,7 @@ namespace: jellyfin
 
 resources:
   - config-iscsi-pvc.yaml
+  - config-nvmeof-pvc.yaml
 
 helmCharts:
 - name: app-template
