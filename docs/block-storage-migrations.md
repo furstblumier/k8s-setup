@@ -21,6 +21,7 @@ remain on their original NFS mounts.
 | Application | Active claim | Size |
 | --- | --- | --- |
 | Home Assistant | `homeassistant-instance-config-nvmeof` | 10 GiB |
+| Jellyfin | `jellyfin-instance-config-nvmeof` | 250 GiB |
 | Seerr | `jellyseerr-instance-config-nvmeof` | 5 GiB |
 | Lidarr | `lidarr-instance-config-nvmeof` | 5 GiB |
 | Prowlarr | `prowlarr-instance-config-nvmeof` | 5 GiB |
@@ -103,6 +104,22 @@ Shared root/application credential Secrets were checked and preserved. The
 active database uses explicit `suspend: false`: omitting a previously true
 field can leave it true with server-side apply.
 
+## Jellyfin follow-up recovery, 2026-12-13
+
+Jellyfin's iSCSI filesystem entered ext4 emergency read-only mode after a NAS
+power outage. With Jellyfin stopped through GitOps, a retained CSI snapshot
+preserved the original volume. Offline journal recovery was performed on a
+temporary raw-block clone, not the original. The repaired filesystem passed
+fsck, and its read-only contents were copied to a 250 GiB NVMe/TCP claim.
+Full checksum/metadata comparison and WAL-aware SQLite integrity checks passed;
+users, library items, and user-data row counts matched. The recovery helper
+was removed before startup. See `kustomize/jellyfin-instance/README.md` for the
+snapshot identifiers and procedure.
+
+Unlike the earlier migrations below, the original Jellyfin iSCSI claim and its
+pre-repair snapshot are retained for recovery. The original source was not
+repaired in place and must not be reused writable without journal recovery.
+
 ## Retention and recovery
 
 Acceptance testing completed and the owner explicitly requested deletion of
@@ -122,10 +139,12 @@ without approval as a shortcut for ordinary volume cleanup.
 The active SQLite PVCs retain Argo `Prune=false,Delete=false` protection. Active
 PVs keep the `Retain` reclaim policy applied during migration; newly provisioned
 PVs otherwise inherit their StorageClass policy. No active volume or shared
-media/files dataset was removed. Jellyfin remains on iSCSI; Navidrome's earlier
-pilot rollback copy was already deleted separately.
+media/files dataset was removed. Jellyfin subsequently moved from iSCSI to
+NVMe/TCP as described above; its source and recovery snapshot remain retained.
+Navidrome's earlier pilot rollback copy was already deleted separately.
 
-No migration-time rollback PVCs or backing datasets remain. For recovery,
+No rollback PVCs or backing datasets from the earlier batch migrations remain;
+Jellyfin's follow-up recovery copies are the exception described above. For recovery,
 first commit zero replicas and wait for complete shutdown, then restore a
 current consistent independent backup before restarting. Never run two SQLite writers against the
 same filesystem.

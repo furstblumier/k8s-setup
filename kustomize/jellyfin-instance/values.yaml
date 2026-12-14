@@ -1,8 +1,7 @@
 controllers:
   main:
-    # Keep stopped while recovering and migrating the config filesystem.
-    replicas: 0
-    # The config filesystem requires a single writer.
+    replicas: 1
+    # The config filesystem is on a single-writer NVMe/TCP volume.
     strategy: Recreate
     pod:
       nodeSelector:
@@ -107,7 +106,7 @@ route:
 persistence:
   config:
     type: persistentVolumeClaim
-    existingClaim: jellyfin-instance-config-iscsi
+    existingClaim: jellyfin-instance-config-nvmeof
     globalMounts:
       - path: /config
 
