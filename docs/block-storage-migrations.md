@@ -116,9 +116,11 @@ users, library items, and user-data row counts matched. The recovery helper
 was removed before startup. See `kustomize/jellyfin-instance/README.md` for the
 snapshot identifiers and procedure.
 
-Unlike the earlier migrations below, the original Jellyfin iSCSI claim and its
-pre-repair snapshot are retained for recovery. The original source was not
-repaired in place and must not be reused writable without journal recovery.
+Jellyfin reported Healthy after cutover, and Seerr passed its connection test,
+live library refresh, and full Movies/Shows availability scan. At the owner's
+explicit request after verification, the temporary recovery clone, original
+iSCSI volume, and pre-repair snapshot were deleted. No Jellyfin migration-time
+rollback copy remains; restore from a current independent backup if needed.
 
 ## Retention and recovery
 
@@ -140,11 +142,12 @@ The active SQLite PVCs retain Argo `Prune=false,Delete=false` protection. Active
 PVs keep the `Retain` reclaim policy applied during migration; newly provisioned
 PVs otherwise inherit their StorageClass policy. No active volume or shared
 media/files dataset was removed. Jellyfin subsequently moved from iSCSI to
-NVMe/TCP as described above; its source and recovery snapshot remain retained.
+NVMe/TCP as described above; its recovery copies were also removed after
+verification and explicit owner approval.
 Navidrome's earlier pilot rollback copy was already deleted separately.
 
-No rollback PVCs or backing datasets from the earlier batch migrations remain;
-Jellyfin's follow-up recovery copies are the exception described above. For recovery,
+No migration-time rollback PVCs, snapshots, or backing datasets remain,
+including Jellyfin's follow-up recovery copies. For recovery,
 first commit zero replicas and wait for complete shutdown, then restore a
 current consistent independent backup before restarting. Never run two SQLite writers against the
 same filesystem.

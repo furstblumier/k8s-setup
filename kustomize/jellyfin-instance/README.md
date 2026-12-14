@@ -20,7 +20,7 @@ iSCSI data was modified during this migration.
 
 A CSI snapshot, `jellyfin-iscsi-before-recovery-20261213`, preserved the stopped
 source. Its VolumeSnapshotContent
-`snapcontent-3ceaa83b-e7a9-4b76-b270-c7c445ee1683` has `deletionPolicy: Retain`.
+`snapcontent-3ceaa83b-e7a9-4b76-b270-c7c445ee1683` was retained during recovery.
 A temporary raw-block iSCSI clone of this snapshot allowed offline journal
 recovery using `e2fsck -f -p`; a subsequent `e2fsck -f -n` passed cleanly.
 The repaired clone was mounted read-only and copied to the new NVMe claim with
@@ -30,12 +30,13 @@ differences. WAL-aware checks on independent copies of both databases returned
 UserData rows, and 48 permissions. The helper pod was removed before startup
 on the NVMe claim.
 
-The source iSCSI claim `jellyfin-instance-config-iscsi` remains declared in
-`config-iscsi-pvc.yaml` as a retained recovery copy, **not an active mount**.
-Both config claims have Argo `Prune=false,Delete=false` protection and their
-PVs have `persistentVolumeReclaimPolicy: Retain`. The original iSCSI filesystem
-still needs journal recovery before writable reuse; do not simply switch back
-to it or delete it/the snapshot without explicit approval.
+Jellyfin subsequently reported `Healthy` on the writable NVMe filesystem.
+Seerr's connection test, live library refresh, and full Movies/Shows
+availability scan all succeeded. After this verification, the owner requested
+removal of the recovery copies. The temporary clone, original iSCSI claim/PV,
+and pre-repair snapshot/content were removed; the identifiers above are
+historical, not available recovery assets. The active NVMe claim retains Argo
+`Prune=false,Delete=false` protection and its PV has reclaim policy `Retain`.
 
 The earlier NFS-to-iSCSI migration's original NFS rollback volume was deleted
 at the owner's request. It is not available for recovery.
