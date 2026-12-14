@@ -26,6 +26,7 @@ remain on their original NFS mounts.
 | Lidarr | `lidarr-instance-config-nvmeof` | 5 GiB |
 | Prowlarr | `prowlarr-instance-config-nvmeof` | 5 GiB |
 | Radarr | `radarr-instance-config-nvmeof` | 5 GiB |
+| Radarr Anime | `radarr-anime-instance-config-nvmeof` | 5 GiB |
 | Sonarr | `sonarr-instance-config-nvmeof` | 5 GiB |
 | Sonarr Anime | `sonarr-anime-instance-config-nvmeof` | 5 GiB |
 | Syncthing | `syncthing-instance-config-nvmeof` | 5 GiB |
