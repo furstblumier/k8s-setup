@@ -68,6 +68,8 @@ def normalize_config(data_dir):
     # so cache checks never redownload it merely because local metadata changed.
     config = json.loads((data_dir / "glados.source.json").read_bytes())
     config["language"]["code"] = "en_US"
+    config["dataset"] = "GLaDOS"
+    config["audio"]["quality"] = "medium"
     content = (json.dumps(config, indent=2, ensure_ascii=False) + "\n").encode()
     target = data_dir / "glados.onnx.json"
     if matches(target, len(content), hashlib.sha256(content).hexdigest()):
@@ -79,7 +81,7 @@ def normalize_config(data_dir):
             temporary = Path(output.name)
             output.write(content)
         temporary.replace(target)
-        print("Installed glados.onnx.json with language en_US", flush=True)
+        print("Installed glados.onnx.json: GLaDOS (medium), language en_US", flush=True)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)

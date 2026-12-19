@@ -94,9 +94,11 @@ published by DavesArmoury under [CC BY 4.0](https://creativecommons.org/licenses
 Attribution: DavesArmoury, GLaDOS_TTS; source revision
 `b64622ad52f15804249f7f08a4c268b5e82c6969`. Model bytes are unmodified and stored
 as `glados.onnx`. The verified original config is preserved as
-`glados.source.json`; the active `glados.onnx.json` normalizes only the language
+`glados.source.json`; the active `glados.onnx.json` normalizes the language
 metadata from `en-us` to `en_US` to match HA's exact language/voice filtering.
-The model's `espeak` phonemizer setting is unchanged.
+It also sets the display metadata to `GLaDOS (medium)` instead of the upstream
+empty dataset name and `training_dir` quality label. The voice ID remains
+`glados`, and the model's `espeak` phonemizer setting is unchanged.
 
 `download-voices.py` checks the pinned sizes and SHA-256 checksums in an init
 container. All files live on the existing **`voice-piper-data` PVC**, mounted
