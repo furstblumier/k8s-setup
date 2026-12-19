@@ -1,0 +1,147 @@
+defaultPodOptions:
+  automountServiceAccountToken: false
+  nodeSelector:
+    kubernetes.io/arch: amd64
+
+controllers:
+  whisper:
+    replicas: 1
+    strategy: Recreate
+    containers:
+      main:
+        image:
+          repository: rhasspy/wyoming-whisper
+          tag: 3.13.0
+        # CPU baseline. Intel iGPU acceleration needs a different backend;
+        # adding an i915 resource to faster-whisper would not enable it.
+        args:
+          - --model
+          - small-int8
+          - --language
+          - en
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            cpu: "4"
+            memory: 4Gi
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 10300
+              periodSeconds: 10
+              failureThreshold: 180
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 10300
+              periodSeconds: 10
+  piper:
+    replicas: 1
+    strategy: Recreate
+    containers:
+      main:
+        image:
+          repository: rhasspy/wyoming-piper
+          tag: 2.5.7
+        args:
+          - --voice
+          - en_US-lessac-medium
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: "2"
+            memory: 1Gi
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 10200
+              periodSeconds: 10
+              failureThreshold: 180
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 10200
+              periodSeconds: 10
+  openwakeword:
+    replicas: 1
+    containers:
+      main:
+        image:
+          repository: rhasspy/wyoming-openwakeword
+          tag: 2.1.0
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: "2"
+            memory: 1Gi
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 10400
+              periodSeconds: 10
+              failureThreshold: 60
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 10400
+              periodSeconds: 10
+
+service:
+  whisper:
+    controller: whisper
+    forceRename: voice-whisper
+    type: ClusterIP
+    ports:
+      wyoming:
+        port: 10300
+  piper:
+    controller: piper
+    forceRename: voice-piper
+    type: ClusterIP
+    ports:
+      wyoming:
+        port: 10200
+  openwakeword:
+    controller: openwakeword
+    forceRename: voice-openwakeword
+    type: ClusterIP
+    ports:
+      wyoming:
+        port: 10400
+
+persistence:
+  whisper-data:
+    type: persistentVolumeClaim
+    existingClaim: voice-whisper-data
+    advancedMounts:
+      whisper:
+        main:
+          - path: /data
+  piper-data:
+    type: persistentVolumeClaim
+    existingClaim: voice-piper-data
+    advancedMounts:
+      piper:
+        main:
+          - path: /data

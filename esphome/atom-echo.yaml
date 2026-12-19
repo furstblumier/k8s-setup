@@ -1,0 +1,38 @@
+# Build with ghcr.io/esphome/esphome:2026.5.3 (upstream release 26.6.1).
+# Keep credentials in the ignored secrets.yaml, never inline here.
+substitutions:
+  name: m5stack-atom-echo-241f80
+  friendly_name: M5Stack Atom Echo 241f80
+
+packages:
+  atom_echo:
+    url: https://github.com/esphome/wake-word-voice-assistants
+    ref: d27aac244f1d91578b481171ca5bd3c7538eaca8
+    files:
+      - m5stack-atom-echo/m5stack-atom-echo.yaml
+    refresh: never
+
+esphome:
+  name_add_mac_suffix: false
+  compile_process_limit: 2
+  project:
+    name: local.atom-echo-encrypted
+    version: "26.6.1-local1"
+
+api:
+  encryption:
+    key: !secret atom_echo_api_key
+
+ota:
+  - id: !extend ota_esphome
+    password: !secret atom_echo_ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # Address is assigned by the router's DHCP reservation for E8:6B:EA:24:1F:80.
+  ap:
+    password: !secret atom_echo_fallback_password
+
+# Retain USB provisioning for future Wi-Fi changes.
+improv_serial:

@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: home-assistant
+
+resources:
+  - storage.yaml
+
+helmCharts:
+  - name: app-template
+    releaseName: voice-instance
+    repo: https://bjw-s-labs.github.io/helm-charts
+    version: 5.4.0
+    valuesFile: values.yaml
+    namespace: home-assistant
