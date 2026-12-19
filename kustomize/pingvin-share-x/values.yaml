@@ -11,12 +11,19 @@ config:
       appName: "Pubby Share"
       appUrl: "https://dl.furst.blue"
       showHomePage: "false"
-    share:
+    # Explicit v2 keys override the chart's legacy v1 defaults.
+    security:
+      sessionDuration: "3 months"
+      secureCookies: "false"
       allowRegistration: "false"
+      allowUnauthenticatedShares: "false"
       allowAdminAccessAllShares: "true"
+    share:
       shareIdLength: "16"
       defaultExpiration: "1 day"
       maxSize: "10000000000"
+      enableShareEmailRecipients: "false"
+      enableShareDownloadNotifications: "false"
     oauth:
       allowRegistration: "false"
     smtp:
