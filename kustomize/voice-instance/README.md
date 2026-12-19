@@ -92,14 +92,18 @@ that requires an actual recording/voice-pipeline test with the powered device.
 The model is from [DavesArmoury/GLaDOS_TTS](https://huggingface.co/DavesArmoury/GLaDOS_TTS),
 published by DavesArmoury under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Attribution: DavesArmoury, GLaDOS_TTS; source revision
-`b64622ad52f15804249f7f08a4c268b5e82c6969`. Model/config bytes are unmodified;
-local filenames are `glados.onnx` and `glados.onnx.json`.
+`b64622ad52f15804249f7f08a4c268b5e82c6969`. Model bytes are unmodified and stored
+as `glados.onnx`. The verified original config is preserved as
+`glados.source.json`; the active `glados.onnx.json` normalizes only the language
+metadata from `en-us` to `en_US` to match HA's exact language/voice filtering.
+The model's `espeak` phonemizer setting is unchanged.
 
 `download-voices.py` checks the pinned sizes and SHA-256 checksums in an init
-container. Both files live on the existing **`voice-piper-data` PVC**, mounted
+container. All files live on the existing **`voice-piper-data` PVC**, mounted
 at `/data` in both the init container and Piper. Valid cached files are reused
-without network requests on every restart. Only missing or corrupt files are
-redownloaded, and replacements are verified before atomic installation.
+without network requests on every restart. Only missing or corrupt upstream
+files are redownloaded, and replacements are verified before atomic installation.
+The normalized config is regenerated locally only when necessary.
 The model binaries are not stored in Git or a ConfigMap; only the downloader
 script is in a hash-named ConfigMap. An empty replacement PVC will trigger the
 initial download again. The standard cached voices remain available.

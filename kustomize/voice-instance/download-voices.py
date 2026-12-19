@@ -1,6 +1,7 @@
 """Install the pinned GLaDOS Piper voice without vendoring model binaries."""
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -20,7 +21,7 @@ FILES = (
     ),
     (
         "glados_piper_medium.onnx.json",
-        "glados.onnx.json",
+        "glados.source.json",
         7089,
         "77a103377c971e87bfac6a839beb0de95433f38acf1fb92c201dcdc72862f422",
     ),
@@ -61,5 +62,30 @@ def install(data_dir):
                 temporary.unlink(missing_ok=True)
 
 
+def normalize_config(data_dir):
+    # HA groups voices by the exact language string. Match the Piper catalog's
+    # en_US, not the upstream model's en-us. Keep the verified source untouched
+    # so cache checks never redownload it merely because local metadata changed.
+    config = json.loads((data_dir / "glados.source.json").read_bytes())
+    config["language"]["code"] = "en_US"
+    content = (json.dumps(config, indent=2, ensure_ascii=False) + "\n").encode()
+    target = data_dir / "glados.onnx.json"
+    if matches(target, len(content), hashlib.sha256(content).hexdigest()):
+        print("Verified cached normalized glados.onnx.json", flush=True)
+        return
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=data_dir, delete=False) as output:
+            temporary = Path(output.name)
+            output.write(content)
+        temporary.replace(target)
+        print("Installed glados.onnx.json with language en_US", flush=True)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
 if __name__ == "__main__":
-    install(Path(os.environ.get("VOICE_DATA_DIR", "/data")))
+    data_dir = Path(os.environ.get("VOICE_DATA_DIR", "/data"))
+    install(data_dir)
+    normalize_config(data_dir)
