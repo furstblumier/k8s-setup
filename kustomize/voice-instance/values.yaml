@@ -45,6 +45,21 @@ controllers:
   piper:
     replicas: 1
     strategy: Recreate
+    initContainers:
+      custom-voices:
+        image:
+          repository: rhasspy/wyoming-piper
+          tag: 2.5.7
+        command:
+          - /usr/src/.venv/bin/python3
+          - /scripts/download-voices.py
+        resources:
+          requests:
+            cpu: 100m
+            memory: 64Mi
+          limits:
+            cpu: "1"
+            memory: 256Mi
     containers:
       main:
         image:
@@ -52,7 +67,7 @@ controllers:
           tag: 2.5.7
         args:
           - --voice
-          - en_US-lessac-medium
+          - glados
         resources:
           requests:
             cpu: 100m
@@ -145,3 +160,13 @@ persistence:
       piper:
         main:
           - path: /data
+        custom-voices:
+          - path: /data
+  custom-voices-script:
+    type: configMap
+    name: voice-piper-custom-voices
+    advancedMounts:
+      piper:
+        custom-voices:
+          - path: /scripts
+            readOnly: true

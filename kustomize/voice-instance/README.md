@@ -48,8 +48,11 @@ An i915 resource request alone will not accelerate faster-whisper. An Intel
 OpenVINO/whisper.cpp image and model must be evaluated separately before
 changing this controller; benchmark actual recognition latency and accuracy.
 
-Whisper uses CPU inference (`small-int8`, English). All workloads select amd64
-nodes. Whisper and Piper persist downloaded models on NVMe-oF PVCs and use
+Whisper uses CPU inference (`small-int8`, multilingual, with English as the
+fallback). It advertises German (`de`) and honors the language supplied by each
+HA pipeline, so an English and a German assistant can share this service.
+All workloads select amd64 nodes. Whisper and Piper persist downloaded models
+on NVMe-oF PVCs and use
 `Recreate` to avoid concurrent access to their RWO volumes during updates.
 PVCs have the same Argo CD prune/delete protection as the HA config volume.
 Initial startup requires Internet access for image and model downloads.
@@ -64,10 +67,10 @@ Initial startup requires Internet access for image and model downloads.
    Existing entity IDs are preserved only when reconfiguring existing entries;
    newly added entries may get suffixed IDs.
 2. In **Settings > Voice assistants**, edit the English assistant. Select the
-   working Whisper and Piper providers, `en_US-lessac-medium` as the Piper
-   voice, and a wake word advertised by the new openWakeWord service.
-   The old custom `glados` voice is NOT included in this deployment. Its ONNX
-   model/config would need to be recovered and installed separately.
+   working Whisper and Piper providers, `glados` as the English Piper voice
+   (or `en_US-lessac-medium` for the standard voice), and a wake word advertised
+   by the new openWakeWord service. GLaDOS is English-trained; for a German
+   assistant, select German speech recognition and a native German Piper voice.
 3. Test Assist from the browser using microphone input before testing the Echo.
    This isolates backend/pipeline issues from device/network issues.
 4. Power on the Atom Echo and find its current DHCP address. HA previously
@@ -83,6 +86,29 @@ Initial startup requires Internet access for image and model downloads.
 Do not edit HA `.storage` while HA is running. Use the supported UI/API instead.
 Neither these manifests nor a successful TCP check prove microphone capture;
 that requires an actual recording/voice-pipeline test with the powered device.
+
+## Persistent GLaDOS voice
+
+The model is from [DavesArmoury/GLaDOS_TTS](https://huggingface.co/DavesArmoury/GLaDOS_TTS),
+published by DavesArmoury under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Attribution: DavesArmoury, GLaDOS_TTS; source revision
+`b64622ad52f15804249f7f08a4c268b5e82c6969`. Model/config bytes are unmodified;
+local filenames are `glados.onnx` and `glados.onnx.json`.
+
+`download-voices.py` checks the pinned sizes and SHA-256 checksums in an init
+container. Both files live on the existing **`voice-piper-data` PVC**, mounted
+at `/data` in both the init container and Piper. Valid cached files are reused
+without network requests on every restart. Only missing or corrupt files are
+redownloaded, and replacements are verified before atomic installation.
+The model binaries are not stored in Git or a ConfigMap; only the downloader
+script is in a hash-named ConfigMap. An empty replacement PVC will trigger the
+initial download again. The standard cached voices remain available.
+
+Installation and repeated cache checks were tested against the live PVC.
+Piper advertised `glados` and successfully synthesized a 3.69-second test phrase.
+Reload the Piper Wyoming integration to refresh its voice list, then select
+`glados` in the English HA assistant. Changing Piper's default alone does not
+override an explicit voice selection saved in HA's pipeline.
 
 ## Verified working setup and playback troubleshooting
 

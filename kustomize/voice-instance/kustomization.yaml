@@ -6,6 +6,11 @@ namespace: home-assistant
 resources:
   - storage.yaml
 
+configMapGenerator:
+  - name: voice-piper-custom-voices
+    files:
+      - download-voices.py
+
 helmCharts:
   - name: app-template
     releaseName: voice-instance
