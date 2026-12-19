@@ -7,6 +7,13 @@
     "**/archive/**"
   ],
   "addLabels": ["renovate"],
+  // Kubernetes manifests have no default file matching in Renovate.
+  // Helm values and Kustomize chart versions remain handled by their managers.
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^(apps|kustomize)/.+\\.ya?ml$/"
+    ]
+  },
   "packageRules": [
     {
       "description": "Automerge non-major updates",
