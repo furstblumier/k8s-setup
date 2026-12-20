@@ -16,7 +16,7 @@ spec:
     generate: false
   database: photoprism
   port: 3306
-  image: docker-registry1.mariadb.com/library/mariadb:11
+  image: docker-registry1.mariadb.com/library/mariadb:13
   imagePullPolicy: IfNotPresent
   # Initial system-table creation can exceed the operator's 40-second default.
   startupProbe:
