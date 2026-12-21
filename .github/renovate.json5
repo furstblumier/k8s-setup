@@ -21,6 +21,12 @@
       "automerge": true
     },
     {
+      "description": "Keep PhotoPrism MariaDB on the upstream-recommended 12.3 LTS series",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["docker-registry1.mariadb.com/library/mariadb"],
+      "allowedVersions": "/^12\\.3(?:\\.[0-9]+)?$/"
+    },
+    {
       "description": "Ignore malformed Lidarr tag for the historical 0.8.1.2135 release",
       "matchPackageNames": ["lscr.io/linuxserver/lidarr"],
       "allowedVersions": "!/^(8\\.1\\.2135)$/"
