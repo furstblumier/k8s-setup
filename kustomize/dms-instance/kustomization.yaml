@@ -9,7 +9,7 @@ resources:
 helmCharts:
 - name: docker-mailserver
   repo:  https://docker-mailserver.github.io/docker-mailserver-helm
-  version: 7.2.0 
+  version: 8.0.0 
   releaseName: dms-instance
   valuesFile: values.yaml
   namespace: mail
